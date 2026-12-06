@@ -4,13 +4,13 @@
 - SQLite or CouchDB state: a PVC with `storageClassName: block-backed`. It is backed up hourly and restores itself on a new cluster (see the platform repo's `volsync-block-backed` policy).
 - Logs, caches, indexes you can rebuild: a PVC with no `storageClassName` (the `block-transient` default).
 - Moving an existing volume to `block-backed` means a new PVC name: list the move in homelab's `scripts/migrate-volumes.sh`, run `task up` there, then push the manifest that switches to the new name.
-- The arr apps keep `/config` on a `block-backed` PVC. Staged Prowlarr still has it on NFS; move it to a PVC before promoting it, since SQLite on NFS corrupts.
+- The arr apps keep `/config` on a `block-backed` PVC, since SQLite on NFS corrupts.
 - Media apps mount the media share at `/nfs/plex`: Plex's library records that path, and the arr apps must see the same paths to drive Plex scans.
 
 # Scheduling
 
 - Pods that need the VPN select `egress: vpn` and attach to `vpn-egress`, which sends everything outside the pod network through the tunnel, so they cannot reach Services or cluster DNS. Homelab gives the one worker that interface without tainting it (`TF_VAR_egress_workers_dedicated=false`).
-- Prowlarr must call Sonarr and Radarr, so it stays in `staged/` until it can reach them from behind the tunnel.
+- VPN pods that call other apps use their gateway hostnames (`https://sonarr.PARENT_ZONE`), and an init container routes `HOME_GATEWAY_IP` through the pod network (see Prowlarr). Routing it through the VPN VLAN fails: the worker's own address on that VLAN sends replies straight to the macvlan, which Linux doesn't deliver.
 - One worker carries every home app: set memory requests from measured usage, not guesses.
 
 # Postgres

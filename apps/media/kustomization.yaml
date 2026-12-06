@@ -9,6 +9,7 @@ resources:
   - sonarr.yaml
   - radarr.yaml
   - bazarr.yaml
+  - prowlarr.yaml
   - transmission.yaml
   - vpn-egress.yaml
 components:

@@ -3,8 +3,6 @@ kind: Deployment
 metadata:
   name: prowlarr
   labels:
-    share: media
-    nas-apps: "true"
     egress: vpn
 spec:
   replicas: 1
@@ -17,7 +15,6 @@ spec:
     metadata:
       labels:
         app: prowlarr
-        share: media
       annotations:
         k8s.v1.cni.cncf.io/networks: '[{"name":"vpn-egress","default-route":["placeholder"]}]'
     spec:
@@ -35,9 +32,34 @@ spec:
           operator: Equal
           value: vpn
           effect: NoSchedule
+      initContainers:
+        - name: route-home-gateway
+          image: busybox:1.38.0
+          command:
+            - sh
+            - -ec
+            - |
+              via=$(ip -4 route show | awk '/ via / && / dev eth0/ { print $3; exit }')
+              [ -n "$via" ] || { echo "no route via eth0" >&2; exit 1; }
+              ip route replace "$HOME_GATEWAY_IP/32" via "$via" dev eth0
+          env:
+            - name: HOME_GATEWAY_IP
+              valueFrom:
+                configMapKeyRef:
+                  name: home-config
+                  key: HOME_GATEWAY_IP
+          securityContext:
+            capabilities:
+              add: [NET_ADMIN]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 8Mi
+            limits:
+              memory: 32Mi
       containers:
         - name: prowlarr
-          image: lscr.io/linuxserver/prowlarr:2.5.2.5491-ls159
+          image: lscr.io/linuxserver/prowlarr:3.1.0.5799-ls171
           env:
             - name: PUID
               value: "1000"
@@ -52,26 +74,18 @@ spec:
             - name: http
               containerPort: 9696
           volumeMounts:
-            - name: apps
+            - name: config
               mountPath: /config
-              subPath: media/prowlarr
-            - name: media
-              mountPath: /data
           resources:
             requests:
               cpu: 50m
               memory: 256Mi
             limits:
-              memory: 256Mi
+              memory: 512Mi
       volumes:
-        - name: apps
-          nfs:
-            server: placeholder
-            path: placeholder
-        - name: media
-          nfs:
-            server: placeholder
-            path: placeholder
+        - name: config
+          persistentVolumeClaim:
+            claimName: prowlarr
 ---
 apiVersion: v1
 kind: Service
@@ -85,10 +99,23 @@ spec:
       port: 9696
       targetPort: http
 ---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: prowlarr
+spec:
+  storageClassName: block-backed
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
+---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: prowlarr
+  labels:
+    parent-zone: "true"
 spec:
   parentRefs:
     - group: gateway.networking.k8s.io
@@ -96,6 +123,7 @@ spec:
       name: home
       namespace: nginx-gateway
   hostnames:
+    - prowlarr.placeholder
     - prowlarr.placeholder
   rules:
     - backendRefs:

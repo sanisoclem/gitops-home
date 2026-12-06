@@ -6,6 +6,7 @@ data:
   TZ: UTC
   HOME_ZONE: svc.k8s.shokugami.place
   PARENT_ZONE: shokugami.place
+  HOME_GATEWAY_IP: 10.11.7.68
 
   NAS_HOST: 10.11.7.30
   NAS_MEDIA_PATH: /mnt/main/usr/plex
