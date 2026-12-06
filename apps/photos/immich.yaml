@@ -87,6 +87,8 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: immich
+  labels:
+    parent-zone: "true"
 spec:
   parentRefs:
     - group: gateway.networking.k8s.io
@@ -94,6 +96,7 @@ spec:
       name: home
       namespace: nginx-gateway
   hostnames:
+    - photos.placeholder
     - photos.placeholder
   rules:
     - backendRefs:

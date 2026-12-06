@@ -10,7 +10,7 @@
 
 Photos (`/mnt/main/usr/immich/upload`) and media (`/mnt/main/usr/plex`) stay where they are on the NAS. Plex mounts media at `/nfs/plex`, the path its library already records, so nothing is rescanned. Transmission's torrents move from `/downloads/plex` to the same `/nfs/plex`. Versions match the old hosts: Immich v2.3.1, Plex 1.42.2.10156, Overseerr 1.34.0, Transmission 4.0.6.
 
-New addresses, with `<zone>` the cluster's `HOME_ZONE`: `photos.<zone>`, `plex.<zone>`, `overseerr.<zone>`, `transmission.<zone>`, `sonarr.<zone>`, `radarr.<zone>`, `bazarr.<zone>`.
+New addresses, with `<zone>` the cluster's `HOME_ZONE`: `photos.<zone>`, `plex.<zone>`, `overseerr.<zone>`, `transmission.<zone>`, `sonarr.<zone>`, `radarr.<zone>`, `bazarr.<zone>`. Short names in `shokugami.place`, which external-dns publishes as CNAMEs: `photos`, `plex`, `request` (Overseerr), `download` (Transmission), `sonarr`, `radarr`, `bazarr`.
 
 ## Before you start
 
@@ -33,21 +33,28 @@ The scripts read the kubeconfig, S3 endpoint and bucket from `../homelab/.env` (
 3. Commits and pushes `apps/photos`, and waits for Immich.
 4. Runs `plex.sh`: stops and disables Plex in CT 501, copies its library database and metadata (not caches or logs), points `customConnections` at `https://plex.<zone>:443`, drops the GPU settings and transcodes in `/transcode`.
 5. Runs `overseerr.sh`: stops Overseerr in CT 504, copies its database and settings, and points it at Plex at `plex:32400`.
-6. Runs `transmission.sh`: stops Transmission in CT 503, copies its settings and torrents, moves their paths from `/downloads/plex` to `/nfs/plex`, and writes them to `media/transmission` on the NAS apps share.
-7. Commits and pushes `apps/media`, and waits for Plex, Overseerr, Sonarr, Radarr, Bazarr and Transmission.
+6. Commits and pushes `apps/media`, and waits for Plex, Overseerr, Sonarr, Radarr and Bazarr.
 
-Steps 4 to 6 must come before the push in step 7. Plex's and Overseerr's copies go into each PVC's VolSync repository through homelab's `seed-volume.sh`, and a `block-backed` PVC restores only once, when it is created. Transmission must find its config on the apps share the first time it starts. Each script deletes its local copy (the Immich dump, Plex's config with its account token) once it is in the cluster.
+Steps 4 and 5 must come before the push in step 6. Plex's and Overseerr's copies go into each PVC's VolSync repository through homelab's `seed-volume.sh`, and a `block-backed` PVC restores only once, when it is created. Each script deletes its local copy (the Immich dump, Plex's config with its account token) once it is in the cluster.
 
 If it stops, fix the cause and run it again: commits and pushes are skipped when there is nothing new, and finished data steps are recorded in `~/proxmox-move/done`. To redo one, delete its file there.
 
 `immich.sh` refuses to restore over an `immich` database that already has tables, such as one left from an earlier trial in the cluster. Rerun with `REPLACE_DATABASE=1` to drop it first.
+
+## Move Transmission
+
+`vpn-egress` needs the `macvlan` CNI plugin, which the platform's Multus installs on each node.
+
+1. Check that the node has it: `talosctl -n <worker-1 address> ls /opt/cni/bin` lists `macvlan`.
+2. Run `PROXMOX=root@<proxmox host> runbooks/proxmox/transmission.sh`. It stops Transmission in CT 503, copies its settings and torrents, moves their paths from `/downloads/plex` to `/nfs/plex`, and writes them to `media/transmission` on the NAS apps share. **Downtime starts here.**
+3. Add `transmission.yaml` to `apps/media/kustomization.yaml`, then commit and push it. Transmission must find its config on the apps share the first time it starts, so push only after step 2.
 
 ## Check
 
 - Immich: `https://photos.<zone>` logs in, old photos show thumbnails, a video plays, an upload from the phone works. On each phone, log out of the app and log in against the new address.
 - Plex: the same server name (`broadway`), libraries and watch state; something that needs transcoding plays.
 - Overseerr: existing requests are there, and Settings → Plex syncs libraries.
-- Transmission: `https://transmission.<zone>` lists the 18 torrents at their old progress, and `kubectl -n home-media exec deploy/transmission -- curl -s https://ifconfig.me` prints the tunnel's address, not your home one.
+- Transmission: `https://download.shokugami.place` lists the 18 torrents at their old progress, and `kubectl -n home-media exec deploy/transmission -- curl -s https://ifconfig.me` prints the tunnel's address, not your home one.
 
 ## Set up Sonarr, Radarr and Bazarr
 
@@ -67,6 +74,7 @@ They start empty. In each UI:
 ## Afterwards
 
 - Remove the `photos`, `plex` and `request` hosts from Nginx Proxy Manager in CT 504, and shut CTs 501, 503 and 504 down.
+- Delete the `photos`, `plex` and `request` A records in Cloudflare. external-dns leaves records it did not create alone, so it publishes their CNAMEs only once they are gone.
 - Remove `10.11.123.50` (CT 503) from the NAS's NFS share for `/mnt/main/usr/plex`.
 - If the router forwards a peer port to `10.11.123.50`, point it at Transmission's pod address, which `vpn-egress` picks from `10.11.123.80`–`90`.
 - Plex is reachable only on the LAN through the gateway; outside it, clients fall back to Plex's relay.

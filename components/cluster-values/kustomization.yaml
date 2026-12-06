@@ -17,6 +17,20 @@ replacements:
   - source:
       kind: ConfigMap
       name: home-config
+      fieldPath: data.PARENT_ZONE
+    targets:
+      - select:
+          kind: HTTPRoute
+          labelSelector: parent-zone=true
+        fieldPaths:
+          - spec.hostnames.1
+        options:
+          delimiter: '.'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: home-config
       fieldPath: data.S3_ENDPOINT
     targets:
       - select:

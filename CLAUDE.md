@@ -20,3 +20,7 @@
 # Cluster values
 
 Addresses, names and paths come from homelab's `.env` through `config/cluster-config.yaml`, which `gitops:sync` writes; manifests carry `placeholder` and `components/cluster-values` fills it in. Never write an address into a manifest.
+
+# Hostnames
+
+Every route answers on `<name>.HOME_ZONE`, which homelab's wildcard record covers. To add a short name, label the route `parent-zone: "true"` and give it a second hostname, which becomes `<short>.PARENT_ZONE`. The platform's external-dns publishes that name as a CNAME to the home gateway. Both names resolve to a private address, so they work on the LAN only.
