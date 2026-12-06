@@ -87,9 +87,10 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: update-bot-${{ github.run_attempt }}
+          name: update-bot
           path: ${{ env.WORK }}
           retention-days: 14
+          overwrite: true
 
   publish:
     needs: agent
@@ -112,7 +113,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v8.0.2
         with:
-          name: update-bot-${{ github.run_attempt }}
+          name: update-bot
           path: ${{ env.WORK }}
       - name: Open the PR
         run: |
