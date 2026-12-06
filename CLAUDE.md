@@ -13,6 +13,7 @@
 - VPN pods that call other apps use their gateway hostnames (`https://sonarr.PARENT_ZONE`), and an init container routes `HOME_GATEWAY_IP` through the pod network (see Prowlarr). Routing it through the VPN VLAN fails: the worker's own address on that VLAN sends replies straight to the macvlan, which Linux doesn't deliver.
 - FlareSolverr runs in Prowlarr's pod, which Prowlarr reaches at `localhost:8191`: it shares Prowlarr's VPN routes, Prowlarr couldn't reach it through a Service, and it is an open proxy that must not sit behind the gateway.
 - Transmission attaches to `transmission-egress` instead, which pins it to `EGRESS_TRANSMISSION_ADDRESS`: the router's Destination NAT on its Proton interface sends incoming peers there. Its `port-forward` container renews Proton's NAT-PMP port at `EGRESS_NATPMP_GATEWAY` through the router's tunnel and sets it as Transmission's peer port.
+- Transmission caps its TCP buffers at 1 MiB per socket (`net.ipv4.tcp_rmem`/`tcp_wmem`): the worker allows 32 MiB, the pod's memory limit counts socket buffers, and peers fill them whenever slow NAS writes stall Transmission.
 - One worker carries every home app: set memory requests from measured usage, not guesses.
 
 # Postgres

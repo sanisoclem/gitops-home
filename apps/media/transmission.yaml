@@ -28,6 +28,11 @@ spec:
           - placeholder
       securityContext:
         fsGroup: 1000
+        sysctls:
+          - name: net.ipv4.tcp_rmem
+            value: 4096 131072 1048576
+          - name: net.ipv4.tcp_wmem
+            value: 4096 16384 1048576
       nodeSelector:
         egress: vpn
       tolerations:
@@ -69,7 +74,7 @@ spec:
               cpu: 100m
               memory: 64Mi
             limits:
-              memory: 512Mi
+              memory: 1Gi
         - name: port-forward
           image: lscr.io/linuxserver/transmission:4.0.6-r6-ls326
           command:
