@@ -9,7 +9,7 @@ main() {
   prepare_scratch
   git -C "$repo_root" switch -q -c "$branch" origin/main
   render "$work/render/main"
-  stage_inputs "$work/updates.json" "$work/renovate-report.json" "$work/sources" "$work/render"
+  stage_inputs "$work/updates.json" "$work/sources" "$work/render"
   run_agent "$(inputs)" "$work"
   assert_changes_editable origin/main
   if ! has_changes origin/main; then
@@ -25,8 +25,7 @@ main() {
 inputs() {
   cat <<EOF
 - Renovate updates (JSON): $inputs_dir/updates.json
-- Full Renovate report: $inputs_dir/renovate-report.json
-- GitHub releases per dependency: $inputs_dir/sources/<name>/releases.json
+- GitHub releases since the current version, per dependency: $inputs_dir/sources/<name>/releases.json
 - Rendered \`main\`: $inputs_dir/render/main
 - Write the PR description to: $scratch_dir/pr.md
 EOF

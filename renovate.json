@@ -8,6 +8,16 @@
   "kubernetes": {
     "managerFilePatterns": ["/^apps/.+\\.yaml$/"]
   },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "CloudNativePG names its image in imageName, which the kubernetes manager does not read",
+      "managerFilePatterns": ["/^apps/.+\\.yaml$/"],
+      "matchStrings": ["imageName: (?<depName>[^:\\s]+):(?<currentValue>\\S+)"],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "regex:^(?<major>\\d+)-(?<minor>\\d+)\\.(?<patch>\\d+)\\.(?<build>\\d+)$"
+    }
+  ],
   "packageRules": [
     {
       "description": "The arr stack moves together",

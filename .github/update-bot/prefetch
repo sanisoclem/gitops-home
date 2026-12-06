@@ -12,21 +12,29 @@ main() {
 
 github_repos() {
   jq -c '.[] | {name: (.depName | split("/") | last | rtrimstr(".git")),
+       since: .currentVersionTimestamp,
        repo: (if .datasource == "github-tags" or .datasource == "github-releases" then "github.com/\(.depName)"
               else .sourceUrl // .depName end
               | capture("github\\.com/(?<owner>[^/]+)/(?<repo>[^/]+)") | "\(.owner)/\(.repo | rtrimstr(".git"))")}' "$1"
 }
 
 fetch_releases() {
-  local sources=$1 dependency=$2 name repo releases
+  local sources=$1 dependency=$2 name repo since releases
   name=$(jq -r .name <<<"$dependency")
   repo=$(jq -r .repo <<<"$dependency")
+  since=$(jq -r '.since // ""' <<<"$dependency")
   releases=$sources/$name/releases.json
   mkdir -p "$sources/$name"
-  if ! github_api "/repos/$repo/releases?per_page=100" | jq '[.[] | {tag_name, name, published_at, body}]' >"$releases"; then
+  if ! github_api "/repos/$repo/releases?per_page=100" | releases_since "$since" >"$releases"; then
     rm -f "$releases"
     echo "::warning::prefetch: no releases for $name from $repo"
   fi
+}
+
+releases_since() {
+  jq --arg since "$1" '[.[] | select(.prerelease | not)]
+    | if $since == "" then .[:10] else map(select(.published_at > $since)) end
+    | map({tag_name, name, published_at, body: ((.body // "") | .[:8000])})'
 }
 
 github_api() {

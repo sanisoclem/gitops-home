@@ -28,6 +28,7 @@ list_updates() {
       | .deps[]
       | select((.updates // []) | length > 0)
       | {manager: $manager, packageFile: $file, depName, datasource, registryUrls, sourceUrl, currentValue,
+         currentVersionTimestamp,
          updates: [.updates[] | {updateType, newValue, releaseTimestamp}]}]' "$1"
 }
 
