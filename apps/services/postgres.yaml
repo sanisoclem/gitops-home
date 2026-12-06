@@ -31,6 +31,14 @@ spec:
   postgresql:
     shared_preload_libraries:
       - vchord.so
+    parameters:
+      shared_buffers: 512MB
+      work_mem: 16MB
+      max_wal_size: 5GB
+      wal_compression: "on"
+      autovacuum_vacuum_scale_factor: "0.1"
+      autovacuum_analyze_scale_factor: "0.05"
+      autovacuum_vacuum_cost_limit: "1000"
 
   storage:
     storageClass: database
@@ -69,13 +77,10 @@ spec:
         passwordSecret:
           name: paperless-db
 
-  monitoring:
-    enablePodMonitor: true
-
   resources:
     requests:
       cpu: 200m
-      memory: 512Mi
+      memory: 768Mi
     limits:
       memory: 2Gi
 ---
