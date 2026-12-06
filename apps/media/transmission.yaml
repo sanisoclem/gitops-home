@@ -19,7 +19,7 @@ spec:
         app: transmission
         share: media
       annotations:
-        k8s.v1.cni.cncf.io/networks: '[{"name":"vpn-egress","default-route":["placeholder"]}]'
+        k8s.v1.cni.cncf.io/networks: '[{"name":"transmission-egress","default-route":["placeholder"]}]'
     spec:
       dnsPolicy: None
       dnsConfig:
@@ -70,6 +70,58 @@ spec:
               memory: 64Mi
             limits:
               memory: 512Mi
+        - name: port-forward
+          image: lscr.io/linuxserver/transmission:4.0.6-r6-ls326
+          command:
+            - sh
+            - -c
+            - |
+              udp_request='\000\001\000\000\000\000\000\001\000\000\000\074'
+              tcp_request='\000\002\000\000\000\000\000\001\000\000\000\074'
+
+              map_port() {
+                set -- $(printf "$1" | nc -u -w 1 "$NATPMP_GATEWAY" 5351 | od -An -tu1)
+                [ "$#" -eq 16 ] && [ "$3$4" = 00 ] && echo $(( ${11} * 256 + ${12} ))
+              }
+
+              renew_mappings() {
+                map_port "$udp_request" > /dev/null && map_port "$tcp_request"
+              }
+
+              set_peer_port() {
+                transmission-remote 127.0.0.1:9091 --auth "$USER:$PASS" --port "$1" --no-portmap > /dev/null
+              }
+
+              forwarded=
+              while :; do
+                if port=$(renew_mappings); then
+                  [ "$port" = "$forwarded" ] || echo "Proton forwards port $port"
+                  forwarded=$port
+                  set_peer_port "$port" || echo "Transmission did not take port $port" >&2
+                else
+                  echo "no NAT-PMP answer from $NATPMP_GATEWAY" >&2
+                fi
+                sleep 40
+              done
+          env:
+            - name: NATPMP_GATEWAY
+              valueFrom:
+                configMapKeyRef:
+                  name: home-config
+                  key: EGRESS_NATPMP_GATEWAY
+            - name: USER
+              value: tx
+            - name: PASS
+              valueFrom:
+                secretKeyRef:
+                  name: transmission
+                  key: password
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
       volumes:
         - name: apps
           nfs:

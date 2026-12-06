@@ -20,3 +20,24 @@ spec:
         }]]
       }
     }
+---
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: transmission-egress
+spec:
+  config: |
+    {
+      "cniVersion": "0.3.1",
+      "name": "transmission-egress",
+      "type": "macvlan",
+      "master": "eth1",
+      "mode": "bridge",
+      "ipam": {
+        "type": "static",
+        "addresses": [{
+          "address": "placeholder",
+          "gateway": "placeholder"
+        }]
+      }
+    }

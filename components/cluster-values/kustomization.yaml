@@ -72,6 +72,28 @@ replacements:
         options:
           delimiter: '"'
           index: 43
+      - select:
+          kind: NetworkAttachmentDefinition
+          name: transmission-egress
+        fieldPaths:
+          - spec.config
+        options:
+          delimiter: '"'
+          index: 35
+
+  - source:
+      kind: ConfigMap
+      name: home-config
+      fieldPath: data.EGRESS_TRANSMISSION_ADDRESS
+    targets:
+      - select:
+          kind: NetworkAttachmentDefinition
+          name: transmission-egress
+        fieldPaths:
+          - spec.config
+        options:
+          delimiter: '"'
+          index: 31
 
   - source:
       kind: ConfigMap
