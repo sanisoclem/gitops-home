@@ -3,6 +3,8 @@ kind: Kustomization
 resources:
   - ../../config
   - emby.yaml
+  - plex.yaml
+  - overseerr.yaml
   - sonarr.yaml
   - radarr.yaml
   - bazarr.yaml
