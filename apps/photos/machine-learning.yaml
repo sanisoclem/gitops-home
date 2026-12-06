@@ -28,13 +28,18 @@ spec:
           ports:
             - name: http
               containerPort: 3003
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            periodSeconds: 10
           volumeMounts:
             - name: cache
               mountPath: /cache
           resources:
             requests:
               cpu: 200m
-              memory: 1Gi
+              memory: 512Mi
             limits:
               memory: 4Gi
       volumes:

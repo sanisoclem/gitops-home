@@ -49,13 +49,19 @@ spec:
           ports:
             - name: http
               containerPort: 2283
+          readinessProbe:
+            httpGet:
+              path: /api/server/ping
+              port: http
+            periodSeconds: 10
+            failureThreshold: 6
           volumeMounts:
             - name: library
               mountPath: /usr/src/app/upload
           resources:
             requests:
               cpu: 200m
-              memory: 1Gi
+              memory: 512Mi
             limits:
               memory: 3Gi
       volumes:
@@ -87,8 +93,20 @@ spec:
       name: home
       namespace: nginx-gateway
   hostnames:
-    - immich.placeholder
+    - photos.placeholder
   rules:
     - backendRefs:
         - name: immich
           port: 2283
+---
+apiVersion: gateway.nginx.org/v1alpha1
+kind: ClientSettingsPolicy
+metadata:
+  name: immich
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: immich
+  body:
+    maxSize: "0"

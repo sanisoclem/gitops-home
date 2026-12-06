@@ -3,8 +3,6 @@ kind: Kustomization
 resources:
   - ../../config
   - secrets.yaml
-  - immich.yaml
-  - machine-learning.yaml
   - immichframe.yaml
 components:
   - ../../components/cluster-values
