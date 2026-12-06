@@ -1,7 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: plex
+  name: bazarr
   labels:
     share: media
 spec:
@@ -10,18 +10,18 @@ spec:
     type: Recreate
   selector:
     matchLabels:
-      app: plex
+      app: bazarr
   template:
     metadata:
       labels:
-        app: plex
+        app: bazarr
         share: media
     spec:
       securityContext:
         fsGroup: 1000
       containers:
-        - name: plex
-          image: lscr.io/linuxserver/plex:1.43.4.10903-e5521bd8c-ls324
+        - name: bazarr
+          image: lscr.io/linuxserver/bazarr:v1.6.0-ls363
           env:
             - name: PUID
               value: "1000"
@@ -32,69 +32,56 @@ spec:
                 configMapKeyRef:
                   name: home-config
                   key: TZ
-            - name: VERSION
-              value: docker
-            - name: PLEX_CLAIM
-              valueFrom:
-                secretKeyRef:
-                  name: plex
-                  key: claim-token
-                  optional: true
           ports:
             - name: http
-              containerPort: 32400
+              containerPort: 6767
           volumeMounts:
             - name: config
               mountPath: /config
             - name: media
-              mountPath: /data
-            - name: transcode
-              mountPath: /transcode
+              mountPath: /nfs/plex
           resources:
             requests:
-              cpu: 500m
-              memory: 2Gi
+              cpu: 50m
+              memory: 256Mi
             limits:
-              memory: 6Gi
+              memory: 1Gi
       volumes:
         - name: config
           persistentVolumeClaim:
-            claimName: plex
+            claimName: bazarr
         - name: media
           nfs:
             server: placeholder
             path: placeholder
-        - name: transcode
-          emptyDir:
-            sizeLimit: 20Gi
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: plex
+  name: bazarr
 spec:
   selector:
-    app: plex
+    app: bazarr
   ports:
     - name: http
-      port: 32400
+      port: 6767
       targetPort: http
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: plex
+  name: bazarr
 spec:
   storageClassName: block-backed
   accessModes: [ReadWriteOnce]
   resources:
     requests:
-      storage: 30Gi
+      storage: 2Gi
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: plex
+  name: bazarr
 spec:
   parentRefs:
     - group: gateway.networking.k8s.io
@@ -102,8 +89,8 @@ spec:
       name: home
       namespace: nginx-gateway
   hostnames:
-    - plex.placeholder
+    - bazarr.placeholder
   rules:
     - backendRefs:
-        - name: plex
-          port: 32400
+        - name: bazarr
+          port: 6767
