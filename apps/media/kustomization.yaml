@@ -8,6 +8,7 @@ resources:
   - sonarr.yaml
   - radarr.yaml
   - bazarr.yaml
+  - transmission.yaml
   - vpn-egress.yaml
 components:
   - ../../components/cluster-values
