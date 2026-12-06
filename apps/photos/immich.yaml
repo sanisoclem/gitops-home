@@ -22,7 +22,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: immich
-          image: ghcr.io/immich-app/immich-server:v2.3.1
+          image: ghcr.io/immich-app/immich-server:v2.7.5
           env:
             - name: TZ
               valueFrom:
