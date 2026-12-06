@@ -89,7 +89,7 @@ kind: ScheduledBackup
 metadata:
   name: postgres
 spec:
-  schedule: "0 0 3 * * *"
+  schedule: "0 0 10 * * 1-6"
   immediate: true
   backupOwnerReference: self
   method: plugin

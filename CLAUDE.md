@@ -1,7 +1,7 @@
 # Storage
 
 - App config, documents and libraries: NFS. Mount the `apps` volume with `subPath: <namespace>/<app>/<dir>` and label the Deployment `nas-apps: "true"` so `components/cluster-values` fills in the server and path.
-- SQLite or CouchDB state: a PVC with `storageClassName: block-backed`. It is backed up hourly and restores itself on a new cluster (see the platform repo's `volsync-block-backed` policy).
+- SQLite or CouchDB state: a PVC with `storageClassName: block-backed`. It is backed up hourly, Monday to Saturday, and restores itself on a new cluster (see the platform repo's `volsync-block-backed` policy).
 - Logs, caches, indexes you can rebuild: a PVC with no `storageClassName` (the `block-transient` default).
 - Moving an existing volume to `block-backed` means a new PVC name: list the move in homelab's `scripts/migrate-volumes.sh`, run `task up` there, then push the manifest that switches to the new name.
 - The arr apps keep `/config` on a `block-backed` PVC, since SQLite on NFS corrupts.
@@ -16,6 +16,10 @@
 # Postgres
 
 `apps/services/postgres.yaml` bootstraps from its own backup and keeps archiving to it (`cnpg.io/skipEmptyWalArchiveCheck`). Never run a second cluster against its backup path with `serverName: postgres`, and never change that `serverName`.
+
+# Backups
+
+Sunday belongs to the NAS scrub (00:00 NAS time, America/Los_Angeles); no backup runs that day. The NAS cloud backups run Monday to Saturday at 2–4 AM NAS time, Postgres at 10:00 UTC. Cluster schedules are UTC, so the hourly volume backups pause from 4 PM Saturday to 4 PM Sunday NAS time.
 
 # Cluster values
 
