@@ -48,6 +48,13 @@ spec:
                 configMapKeyRef:
                   name: home-config
                   key: TZ
+            - name: USER
+              value: tx
+            - name: PASS
+              valueFrom:
+                secretKeyRef:
+                  name: transmission
+                  key: password
           ports:
             - name: http
               containerPort: 9091
