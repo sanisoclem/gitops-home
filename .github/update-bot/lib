@@ -127,8 +127,16 @@ count_changed_lines() {
 }
 
 commit_all() {
+  bot_git commit -qm "$1"
+}
+
+rebase_onto_main() {
+  bot_git rebase -q origin/main "$1" || fail "$1 does not rebase onto the current main"
+}
+
+bot_git() {
   git -C "$repo_root" -c user.name=update-bot \
-    -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "$1"
+    -c user.email=41898282+github-actions[bot]@users.noreply.github.com "$@"
 }
 
 push() {

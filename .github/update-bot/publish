@@ -7,6 +7,7 @@ main() {
   [[ $# -eq 2 ]] || { echo "usage: publish <work-dir> <branch>" >&2; exit 2; }
   local work=$1 branch=$2
   gh label create update-bot --repo "$GITHUB_REPOSITORY" --force >/dev/null
+  rebase_onto_main "$branch"
   push "$branch"
   cat "$work/pr.md" "$work/checks.md" >"$work/body.md"
   gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
