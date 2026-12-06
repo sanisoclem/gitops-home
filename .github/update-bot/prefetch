@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+main() {
+  [[ $# -eq 1 ]] || { echo "usage: prefetch <work-dir>" >&2; exit 2; }
+  local sources=$1/sources line
+  mkdir -p "$sources"
+  while IFS= read -r line; do
+    [[ -n $line ]] && fetch_releases "$sources" "$line"
+  done <<<"$(github_repos "$1/updates.json")"
+}
+
+github_repos() {
+  jq -c '.[] | {name: (.depName | split("/") | last | rtrimstr(".git")),
+       repo: (if .datasource == "github-tags" or .datasource == "github-releases" then "github.com/\(.depName)"
+              else .sourceUrl // .depName end
+              | capture("github\\.com/(?<owner>[^/]+)/(?<repo>[^/]+)") | "\(.owner)/\(.repo | rtrimstr(".git"))")}' "$1"
+}
+
+fetch_releases() {
+  local sources=$1 dependency=$2 name repo releases
+  name=$(jq -r .name <<<"$dependency")
+  repo=$(jq -r .repo <<<"$dependency")
+  releases=$sources/$name/releases.json
+  mkdir -p "$sources/$name"
+  if ! github_api "/repos/$repo/releases?per_page=100" | jq '[.[] | {tag_name, name, published_at, body}]' >"$releases"; then
+    rm -f "$releases"
+    echo "::warning::prefetch: no releases for $name from $repo"
+  fi
+}
+
+github_api() {
+  local -a auth=()
+  [[ -z ${GH_TOKEN:-} ]] || auth=(-H "Authorization: Bearer $GH_TOKEN")
+  curl -fsS --retry 3 -H "Accept: application/vnd.github+json" "${auth[@]}" "https://api.github.com$1"
+}
+
+main "$@"

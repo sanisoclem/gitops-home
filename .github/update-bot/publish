@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# shellcheck source=.github/update-bot/lib
+source "$(dirname "${BASH_SOURCE[0]}")/lib"
+
+main() {
+  [[ $# -eq 2 ]] || { echo "usage: publish <work-dir> <branch>" >&2; exit 2; }
+  local work=$1 branch=$2
+  gh label create update-bot --repo "$GITHUB_REPOSITORY" --force >/dev/null
+  push "$branch"
+  cat "$work/pr.md" "$work/checks.md" >"$work/body.md"
+  gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
+    --title "Update dependencies $(cut -d/ -f2 <<<"$branch")" --label update-bot --body-file "$work/body.md"
+}
+
+main "$@"

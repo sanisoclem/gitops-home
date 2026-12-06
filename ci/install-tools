@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+main() {
+  [[ $# -eq 1 ]] || { echo "usage: install-tools <bin-dir>" >&2; exit 2; }
+  local bin=$1
+  # shellcheck source=ci/tools.env
+  source "$(dirname "${BASH_SOURCE[0]}")/tools.env"
+  mkdir -p "$bin"
+  install_kustomize "$bin"
+  install_kubeconform "$bin"
+  echo "$bin" >>"$GITHUB_PATH"
+}
+
+install_kustomize() {
+  download "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv$KUSTOMIZE_VERSION/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" | tar -xz -C "$1" kustomize
+}
+
+install_kubeconform() {
+  download "https://github.com/yannh/kubeconform/releases/download/$KUBECONFORM_VERSION/kubeconform-linux-amd64.tar.gz" | tar -xz -C "$1" kubeconform
+}
+
+download() {
+  curl -fsSL --retry 3 "$1"
+}
+
+main "$@"

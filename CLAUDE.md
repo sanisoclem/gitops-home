@@ -24,3 +24,7 @@ Addresses, names and paths come from homelab's `.env` through `config/cluster-co
 # Hostnames
 
 Every route answers on `<name>.HOME_ZONE`, which homelab's wildcard record covers. To add a short name, label the route `parent-zone: "true"` and give it a second hostname, which becomes `<short>.PARENT_ZONE`. The platform's external-dns publishes that name as a CNAME to the home gateway. Both names resolve to a private address, so they work on the LAN only.
+
+# Updates
+
+`.github/workflows/update-bot.yml` runs weekly. Renovate reports in local mode, an opencode agent on DeepSeek applies the updates to `apps/*/*.yaml`, and one PR labelled `update-bot` comes out; no new run starts while one is open. gitops-platform runs the same bot. Scripts the agent runs live in `ci/`, not `.github/`: its shell denies any command containing `.git`.

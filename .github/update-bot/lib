@@ -1,0 +1,147 @@
+# shellcheck shell=bash
+
+update_bot_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+repo_root=$(cd "$update_bot_dir/../.." && pwd)
+readonly update_bot_dir repo_root
+readonly scratch_dir=.update-bot
+readonly inputs_dir=$scratch_dir/given
+readonly editable_paths=("apps/*/*.yaml")
+readonly editable_pattern='^apps/[^/]+/[^/]+\.yaml$'
+
+run_agent() {
+  local inputs=$1 work=$2
+  local config=$work/opencode.json log=$work/agent.jsonl home=$work/agent-home message
+  write_agent_config "${editable_paths[@]}" >"$config"
+  mkdir -p "$home"
+  message=$(
+    cat "$update_bot_dir/prompts/update.md"
+    shell_section "$config"
+    printf '\n## Run inputs\n\n%s\n' "$inputs"
+  )
+  invoke_agent "$config" "$home" "$message" >"$log" || fail "agent failed, see $log"
+  assert_token_not_leaked
+  assert_agent_rendered "$log"
+}
+
+shell_section() {
+  printf '\n## Shell\n\n'
+  printf 'You have a shell tool. It runs only commands matching these patterns (`*` is any text):\n\n'
+  jq -r '.permissions[] | select(.action == "shell" and .effect == "allow") | "- `\(.resource)`"' "$1"
+  printf '\nEverything else is denied, including pipes, redirection, `;`, `&`, `$`, absolute paths,\n'
+  printf '`..`, `find`, `ls`, `cat` and `head`. A denied command means only that command is not\n'
+  printf 'allowed: the shell still works, so keep using the commands above. List files with the glob\n'
+  printf 'tool and read them with the read tool. Never write that a check was not run because the\n'
+  printf 'shell is unavailable.\n'
+}
+
+write_agent_config() {
+  jq '.permissions += [$ARGS.positional[] | {action: "edit", resource: ., effect: "allow"}]' \
+    --args "$@" <"$update_bot_dir/opencode.json"
+}
+
+invoke_agent() {
+  local config=$1 home=$2 message=$3
+  (
+    cd "$repo_root"
+    env -i PATH="$PATH" HOME="$home" LANG=C.UTF-8 \
+      OPENCODE_CONFIG="$config" OPENCODE_DISABLE_PROJECT_CONFIG=1 \
+      OPENCODE_DISABLE_AUTOUPDATE=1 OPENCODE_DISABLE_MODELS_FETCH=1 \
+      DEEPSEEK_BASE_URL="$DEEPSEEK_BASE_URL" DEEPSEEK_MODEL="$DEEPSEEK_MODEL" \
+      DEEPSEEK_API_KEY="$DEEPSEEK_API_KEY" \
+      opencode run --standalone --archived --model deepseek/update-bot --format json "$message"
+  )
+}
+
+assert_token_not_leaked() {
+  ! grep -rqF --exclude-dir=.git -- "$DEEPSEEK_API_KEY" "$repo_root" ||
+    fail "the DeepSeek API key appears in the agent's output"
+}
+
+assert_agent_rendered() {
+  jq -e -s 'any(.[]; .type == "tool_use" and .part.tool == "shell"
+      and .part.state.status == "completed"
+      and (.part.state.input.command | startswith("ci/render ")))' "$1" >/dev/null ||
+    fail "the agent never rendered its change with ci/render, see $1"
+}
+
+prepare_scratch() {
+  mkdir -p "$repo_root/$scratch_dir"
+  grep -qx "$scratch_dir/" "$repo_root/.git/info/exclude" 2>/dev/null ||
+    echo "$scratch_dir/" >>"$repo_root/.git/info/exclude"
+}
+
+stage_inputs() {
+  local target=$repo_root/$inputs_dir source
+  rm -rf "$target"
+  mkdir -p "$target"
+  for source in "$@"; do
+    cp -r "$source" "$target/"
+  done
+}
+
+take_pr_body() {
+  local body=$repo_root/$scratch_dir/pr.md
+  [[ -s $body ]] || fail "the agent wrote no $scratch_dir/pr.md"
+  mv "$body" "$1"
+}
+
+render() {
+  "$repo_root/ci/render" "$1"
+}
+
+assert_changes_editable() {
+  local outside
+  outside=$(changed_paths "$1" | grep -Ev "$editable_pattern" || true)
+  [[ -z $outside ]] || fail "changes outside $editable_pattern: $outside"
+}
+
+has_changes() {
+  [[ -n $(changed_paths "$1") ]]
+}
+
+report_no_update() {
+  echo "::notice::update-bot: the agent applied no update"
+  [[ ! -s $repo_root/$scratch_dir/pr.md ]] ||
+    cat "$repo_root/$scratch_dir/pr.md" >>"${GITHUB_STEP_SUMMARY:-/dev/stderr}"
+}
+
+changed_paths() {
+  git -C "$repo_root" add -A
+  git -C "$repo_root" diff --cached --name-only "$1"
+}
+
+run_checks() {
+  local rendered=$1 baseline=$2 out=$3 kubeconform
+  kubeconform=$("$repo_root/ci/kubeconform-rendered" "$rendered") || fail "kubeconform failed: $kubeconform"
+  {
+    echo "## Checks run by the pipeline"
+    echo
+    echo "- \`ci/render\`: passed"
+    echo "- kubeconform: $(tail -1 <<<"$kubeconform")"
+    echo "- rendered diff against \`main\`: $(diff -ru "$baseline" "$rendered" | count_changed_lines)"
+  } >"$out"
+}
+
+count_changed_lines() {
+  awk '/^\+[^+]/{a++} /^-[^-]/{d++} END{printf "+%d -%d lines\n", a, d}'
+}
+
+commit_all() {
+  git -C "$repo_root" -c user.name=update-bot \
+    -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "$1"
+}
+
+push() {
+  authenticated_git push "https://github.com/$GITHUB_REPOSITORY.git" "$@"
+}
+
+authenticated_git() {
+  local auth
+  auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+  git -C "$repo_root" -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" "$@"
+}
+
+fail() {
+  echo "::error::update-bot: $*" >&2
+  exit 1
+}

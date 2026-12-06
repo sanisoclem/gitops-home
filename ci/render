@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+readonly repo_root
+
+main() {
+  [[ $# -eq 1 ]] || { echo "usage: render <out-dir>" >&2; exit 2; }
+  local out=$1 app
+  prepare_out_dir "$out"
+  for app in "$repo_root"/apps/*/; do
+    kustomize build "$app" >"$out/$(basename "$app").yaml"
+  done
+}
+
+prepare_out_dir() {
+  mkdir -p "$1"
+  [[ -z $(ls -A "$1") ]] || fail "$1 is not empty"
+}
+
+fail() {
+  echo "render: $*" >&2
+  exit 1
+}
+
+main "$@"

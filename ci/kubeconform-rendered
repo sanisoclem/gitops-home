@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+main() {
+  [[ $# -eq 1 ]] || { echo "usage: kubeconform-rendered <render-dir>" >&2; exit 2; }
+  # shellcheck source=ci/tools.env
+  source "$(dirname "${BASH_SOURCE[0]}")/tools.env"
+  kubeconform -strict -summary -kubernetes-version "$KUBERNETES_VERSION" -ignore-missing-schemas \
+    -schema-location default \
+    -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+    "$1"/*.yaml
+}
+
+main "$@"

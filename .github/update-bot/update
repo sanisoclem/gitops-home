@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# shellcheck source=.github/update-bot/lib
+source "$(dirname "${BASH_SOURCE[0]}")/lib"
+
+main() {
+  [[ $# -eq 2 ]] || { echo "usage: update <work-dir> <branch>" >&2; exit 2; }
+  local work=$1 branch=$2
+  prepare_scratch
+  git -C "$repo_root" switch -q -c "$branch" origin/main
+  render "$work/render/main"
+  stage_inputs "$work/updates.json" "$work/renovate-report.json" "$work/sources" "$work/render"
+  run_agent "$(inputs)" "$work"
+  assert_changes_editable origin/main
+  if ! has_changes origin/main; then
+    report_no_update
+    return
+  fi
+  render "$work/render/updated"
+  run_checks "$work/render/updated" "$work/render/main" "$work/checks.md"
+  take_pr_body "$work/pr.md"
+  commit_all "Update dependencies"
+}
+
+inputs() {
+  cat <<EOF
+- Renovate updates (JSON): $inputs_dir/updates.json
+- Full Renovate report: $inputs_dir/renovate-report.json
+- GitHub releases per dependency: $inputs_dir/sources/<name>/releases.json
+- Rendered \`main\`: $inputs_dir/render/main
+- Write the PR description to: $scratch_dir/pr.md
+EOF
+}
+
+main "$@"
