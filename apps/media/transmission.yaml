@@ -19,7 +19,7 @@ spec:
         app: transmission
         share: media
       annotations:
-        k8s.v1.cni.cncf.io/networks: '[{"name":"transmission-egress","default-route":["placeholder"]}]'
+        k8s.v1.cni.cncf.io/networks: '[{"name":"transmission-egress"}]'
     spec:
       dnsPolicy: None
       dnsConfig:

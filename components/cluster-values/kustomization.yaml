@@ -57,14 +57,6 @@ replacements:
       fieldPath: data.EGRESS_GATEWAY
     targets:
       - select:
-          kind: Deployment
-          labelSelector: egress=vpn
-        fieldPaths:
-          - spec.template.metadata.annotations.k8s\.v1\.cni\.cncf\.io/networks
-        options:
-          delimiter: '"'
-          index: 7
-      - select:
           kind: NetworkAttachmentDefinition
           name: vpn-egress
         fieldPaths:

@@ -12,5 +12,36 @@ resources:
   - prowlarr.yaml
   - transmission.yaml
   - vpn-egress.yaml
+patches:
+  - target:
+      kind: Deployment
+      labelSelector: egress=vpn
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: egress-vpn
+      spec:
+        template:
+          spec:
+            initContainers:
+              - name: route-through-vpn
+                image: busybox:1.38.0
+                command: [ip, route, replace, default, via, $(EGRESS_GATEWAY), dev, net1]
+                env:
+                  - name: EGRESS_GATEWAY
+                    valueFrom:
+                      configMapKeyRef:
+                        name: home-config
+                        key: EGRESS_GATEWAY
+                securityContext:
+                  capabilities:
+                    add: [NET_ADMIN]
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 8Mi
+                  limits:
+                    memory: 32Mi
 components:
   - ../../components/cluster-values

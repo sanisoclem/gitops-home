@@ -9,7 +9,7 @@
 
 # Scheduling
 
-- Pods that need the VPN select `egress: vpn` and attach to `vpn-egress`, which sends everything outside the pod network through the tunnel, so they cannot reach Services or cluster DNS. Homelab gives the one worker that interface without tainting it (`TF_VAR_egress_workers_dedicated=false`).
+- Pods that need the VPN select `egress: vpn` and attach to `vpn-egress`. The media kustomization gives every `egress: vpn` Deployment a `route-through-vpn` init container that moves the default route to the VLAN gateway, so everything outside the pod network goes through the tunnel and they cannot reach Services or cluster DNS. Multus' `default-route` can't do this: v4.3 never deletes flannel's default route, because netlink ≥1.3 reports its destination as `0.0.0.0/0`, not nil. Homelab gives the one worker that interface without tainting it (`TF_VAR_egress_workers_dedicated=false`).
 - VPN pods that call other apps use their gateway hostnames (`https://sonarr.PARENT_ZONE`), and an init container routes `HOME_GATEWAY_IP` through the pod network (see Prowlarr). Routing it through the VPN VLAN fails: the worker's own address on that VLAN sends replies straight to the macvlan, which Linux doesn't deliver.
 - Transmission attaches to `transmission-egress` instead, which pins it to `EGRESS_TRANSMISSION_ADDRESS`: the router's Destination NAT on its Proton interface sends incoming peers there. Its `port-forward` container renews Proton's NAT-PMP port at `EGRESS_NATPMP_GATEWAY` through the router's tunnel and sets it as Transmission's peer port.
 - One worker carries every home app: set memory requests from measured usage, not guesses.

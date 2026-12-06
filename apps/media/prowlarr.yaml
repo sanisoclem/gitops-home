@@ -16,7 +16,7 @@ spec:
       labels:
         app: prowlarr
       annotations:
-        k8s.v1.cni.cncf.io/networks: '[{"name":"vpn-egress","default-route":["placeholder"]}]'
+        k8s.v1.cni.cncf.io/networks: '[{"name":"vpn-egress"}]'
     spec:
       dnsPolicy: None
       dnsConfig:
