@@ -3,12 +3,9 @@ kind: Kustomization
 resources:
   - ../../config
   - emby.yaml
-  - plex.yaml
-  - overseerr.yaml
   - sonarr.yaml
   - radarr.yaml
   - bazarr.yaml
   - vpn-egress.yaml
-  - transmission.yaml
 components:
   - ../../components/cluster-values

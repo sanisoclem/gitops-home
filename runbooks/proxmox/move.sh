@@ -7,7 +7,7 @@ DONE="$WORK/done"
 SERVICES=(runbooks apps/services staged/services)
 PHOTOS=(apps/photos staged/photos)
 MEDIA=(apps/media staged/media config CLAUDE.md)
-MEDIA_APPS=(plex overseerr sonarr radarr bazarr transmission)
+MEDIA_APPS=(plex overseerr sonarr radarr bazarr)
 
 repo() {
   git -C "$REPO_DIR" "$@"
@@ -34,8 +34,8 @@ require_current_main() {
 confirm() {
   local answer
   cat << EOF
-This moves Immich, Plex, Overseerr and Transmission from $PROXMOX into the cluster. It:
-  - stops Immich and Overseerr in CT $DOCKER_CT, Plex in CT $PLEX_CT and Transmission in CT $TRANSMISSION_CT
+This moves Immich, Plex and Overseerr from $PROXMOX into the cluster. It:
+  - stops Immich and Overseerr in CT $DOCKER_CT and Plex in CT $PLEX_CT
   - commits three changes in $REPO_DIR and pushes each to origin/main
   - records finished steps in $DONE, so running it again carries on where it stopped
 EOF
@@ -106,7 +106,6 @@ publish "Move Immich into the cluster" "${PHOTOS[@]}"
 wait_for_rollouts home-photos immich immich-machine-learning
 once plex "$RUNBOOK_DIR/plex.sh"
 once overseerr "$RUNBOOK_DIR/overseerr.sh"
-once transmission "$RUNBOOK_DIR/transmission.sh"
-publish "Move Plex, Overseerr and Transmission into the cluster; add Sonarr, Radarr and Bazarr" "${MEDIA[@]}"
+publish "Move Plex and Overseerr into the cluster" "${MEDIA[@]}"
 wait_for_rollouts home-media "${MEDIA_APPS[@]}"
 echo "move: done; run the checks in $RUNBOOK_DIR/README.md"
