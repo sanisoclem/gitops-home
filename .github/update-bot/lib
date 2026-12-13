@@ -10,7 +10,8 @@ readonly editable_pattern='^apps/[^/]+/[^/]+\.yaml$'
 
 run_agent() {
   local inputs=$1 work=$2
-  local config=$work/opencode.json log=$work/agent.jsonl home=$work/agent-home message
+  local config=$work/opencode.json log home=$work/agent-home message
+  log=$(agent_log "$work")
   write_agent_config "${editable_paths[@]}" >"$config"
   mkdir -p "$home"
   message=$(
@@ -20,7 +21,10 @@ run_agent() {
   )
   invoke_agent "$config" "$home" "$message" >"$log" || fail "agent failed, see $log"
   assert_token_not_leaked
-  assert_agent_rendered "$log"
+}
+
+agent_log() {
+  echo "$1/agent.jsonl"
 }
 
 shell_section() {
@@ -58,10 +62,12 @@ assert_token_not_leaked() {
 }
 
 assert_agent_rendered() {
+  local log
+  log=$(agent_log "$1")
   jq -e -s 'any(.[]; .type == "tool_use" and .part.tool == "shell"
       and .part.state.status == "completed"
-      and (.part.state.input.command | startswith("ci/render ")))' "$1" >/dev/null ||
-    fail "the agent never rendered its change with ci/render, see $1"
+      and (.part.state.input.command | startswith("ci/render ")))' "$log" >/dev/null ||
+    fail "the agent never rendered its change with ci/render, see $log"
 }
 
 prepare_scratch() {

@@ -16,6 +16,7 @@ main() {
     report_no_update
     return
   fi
+  assert_agent_rendered "$work"
   render "$work/render/updated"
   run_checks "$work/render/updated" "$work/render/main" "$work/checks.md"
   take_pr_body "$work/pr.md"
