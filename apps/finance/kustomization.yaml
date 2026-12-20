@@ -7,3 +7,18 @@ resources:
 components:
   - ../../components/cluster-values
   - ../../versions
+
+replacements:
+  - source:
+      kind: ConfigMap
+      name: home-config
+      fieldPath: data.HOME_ZONE
+    targets:
+      - select:
+          kind: Deployment
+          name: finance-assistant
+        fieldPaths:
+          - spec.template.spec.containers.[name=^broker$].env.[name=PAPERLESS_PUBLIC_URL].value
+        options:
+          delimiter: '.'
+          index: 1

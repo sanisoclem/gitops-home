@@ -121,6 +121,20 @@ replacements:
   - source:
       kind: ConfigMap
       name: versions
+      fieldPath: data.PAPERLESS
+    targets:
+      - select:
+          kind: Deployment
+          name: paperless
+        fieldPaths:
+          - spec.template.spec.containers.[name=^paperless$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
       fieldPath: data.PLEX
     targets:
       - select:
@@ -170,6 +184,20 @@ replacements:
           name: radarr
         fieldPaths:
           - spec.template.spec.containers.[name=^radarr$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.RCLONE
+    targets:
+      - select:
+          kind: Deployment
+          name: paperless
+        fieldPaths:
+          - spec.template.spec.containers.[name=^r2-inbox$].image
         options:
           delimiter: ':'
           index: 1
@@ -298,34 +326,6 @@ replacements:
           name: meilisearch
         fieldPaths:
           - spec.template.spec.containers.[name=^meilisearch$].image
-        options:
-          delimiter: ':'
-          index: 1
-
-  - source:
-      kind: ConfigMap
-      name: versions
-      fieldPath: data.PAPERLESS
-    targets:
-      - select:
-          kind: Deployment
-          name: paperless
-        fieldPaths:
-          - spec.template.spec.containers.[name=^paperless$].image
-        options:
-          delimiter: ':'
-          index: 1
-
-  - source:
-      kind: ConfigMap
-      name: versions
-      fieldPath: data.RCLONE
-    targets:
-      - select:
-          kind: Deployment
-          name: paperless
-        fieldPaths:
-          - spec.template.spec.containers.[name=^r2-inbox$].image
         options:
           delimiter: ':'
           index: 1

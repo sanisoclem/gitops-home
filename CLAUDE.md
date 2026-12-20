@@ -3,6 +3,7 @@
 - App config, documents and libraries: NFS. Mount the `apps` volume with `subPath: <namespace>/<app>/<dir>` and label the Deployment `nas-apps: "true"` so `components/cluster-values` fills in the server and path.
 - SQLite or CouchDB state: a PVC with `storageClassName: block-backed`. It is backed up hourly, Monday to Saturday, and restores itself on a new cluster (see the platform repo's `volsync-block-backed` policy).
 - Logs, caches, indexes you can rebuild: a PVC with no `storageClassName` (the `block-transient` default).
+- A deleted `block-backed` PVC leaves its ReplicationDestination behind, and a new PVC of the same name restores that object's old snapshot, not the latest backup; the snapshot's NAS dataset may be gone, so the PVC stays Pending ("dataset does not exists"). Before bringing back an app from `staged/`, delete its leftover ReplicationDestination and VolumeSnapshots; the new PVC then gets a fresh one that restores the latest backup.
 - Moving an existing volume to `block-backed` means a new PVC name: list the move in homelab's `scripts/migrate-volumes.sh`, run `task up` there, then push the manifest that switches to the new name.
 - The arr apps keep `/config` on a `block-backed` PVC, since SQLite on NFS corrupts.
 - Media apps mount the media share at `/nfs/plex`: Plex's library records that path, and the arr apps must see the same paths to drive Plex scans.
