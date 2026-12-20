@@ -87,6 +87,22 @@ spec:
               value: http://paperless.home-knowledge.svc.cluster.local:8000
             - name: PAPERLESS_PUBLIC_URL
               value: https://paperless.placeholder
+            - name: MAIL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: finance-broker
+                  key: mail-user
+                  optional: true
+            - name: MAIL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: finance-broker
+                  key: mail-password
+                  optional: true
+            - name: MAIL_HOST
+              value: 127.0.0.1
+            - name: MAIL_PORT
+              value: "1143"
             - name: ALLOWED_HOSTS
               value: api.anthropic.com,mcp.hempire.money,a.hempire.money
           securityContext:
@@ -149,11 +165,39 @@ spec:
               memory: 512Mi
             limits:
               memory: 2Gi
+        - name: bridge
+          image: ghcr.io/shokugami/finance-assistant-bridge:placeholder
+          stdin: true
+          tty: true
+          securityContext:
+            runAsUser: 10002
+            runAsGroup: 10002
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: bridge-home
+              mountPath: /home/bridge
+            - name: bridge-tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 20m
+              memory: 128Mi
+            limits:
+              memory: 1Gi
       volumes:
         - name: home
           persistentVolumeClaim:
             claimName: finance-assistant
         - name: tmp
+          emptyDir: {}
+        - name: bridge-home
+          persistentVolumeClaim:
+            claimName: finance-bridge
+        - name: bridge-tmp
           emptyDir: {}
 ---
 apiVersion: v1
@@ -166,3 +210,14 @@ spec:
   resources:
     requests:
       storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: finance-bridge
+spec:
+  storageClassName: block-backed
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
