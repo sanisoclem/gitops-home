@@ -21,7 +21,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: plex
-          image: lscr.io/linuxserver/plex:1.42.2.10156-f737b826c-ls292
+          image: lscr.io/linuxserver/plex:placeholder
           env:
             - name: PUID
               value: "1000"

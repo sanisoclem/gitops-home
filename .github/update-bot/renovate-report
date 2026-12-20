@@ -13,12 +13,12 @@ main() {
 }
 
 run_renovate() {
-  # shellcheck source=ci/tools.env
-  source "$repo_root/ci/tools.env"
+  # shellcheck source=versions/versions.env
+  source "$repo_root/versions/versions.env"
   (
     cd "$repo_root"
     RENOVATE_PLATFORM=local RENOVATE_REPORT_TYPE=file RENOVATE_REPORT_PATH=$1 LOG_LEVEL=info \
-      npx --yes "renovate@$RENOVATE_VERSION"
+      npx --yes "renovate@$RENOVATE"
   )
 }
 
@@ -27,7 +27,7 @@ list_updates() {
       | .packageFile as $file
       | .deps[]
       | select((.updates // []) | length > 0)
-      | {manager: $manager, packageFile: $file, depName, datasource, registryUrls, sourceUrl, currentValue,
+      | {manager: $manager, packageFile: $file, depName, depType, datasource, registryUrls, sourceUrl, currentValue,
          currentVersionTimestamp,
          updates: [.updates[] | {updateType, newValue, releaseTimestamp}]}]' "$1"
 }

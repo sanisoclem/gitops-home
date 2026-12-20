@@ -16,7 +16,7 @@ old_docker() {
 require_same_version() {
   local running wanted
   running=$(old_docker inspect transmission --format '{{index .Config.Labels "org.opencontainers.image.version"}}')
-  wanted=$(manifest_tag apps/media/transmission.yaml lscr.io/linuxserver/transmission)
+  wanted=$TRANSMISSION
   [ "$running" = "$wanted" ] || die "transmission: CT $TRANSMISSION_CT runs $running but apps/media runs $wanted"
 }
 

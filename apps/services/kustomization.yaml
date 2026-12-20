@@ -7,3 +7,4 @@ resources:
   - valkey.yaml
 components:
   - ../../components/cluster-values
+  - ../../versions

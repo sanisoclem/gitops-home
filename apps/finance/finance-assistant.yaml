@@ -1,0 +1,146 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: finance-assistant
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: finance-assistant
+  template:
+    metadata:
+      labels:
+        app: finance-assistant
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      imagePullSecrets:
+        - name: ghcr
+      hostAliases:
+        - ip: 127.0.0.1
+          hostnames: [broker]
+      securityContext:
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: lockdown
+          image: ghcr.io/shokugami/finance-assistant-agent:placeholder
+          command: [nft, --file, /etc/assistant/lockdown.nft]
+          securityContext:
+            runAsUser: 0
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+              add: [NET_ADMIN]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+      containers:
+        - name: broker
+          image: ghcr.io/shokugami/finance-assistant-broker:placeholder
+          env:
+            - name: SLACK_BOT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: finance-broker
+                  key: slack-bot-token
+            - name: SLACK_APP_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: finance-broker
+                  key: slack-app-token
+            - name: SLACK_OWNER_ID
+              valueFrom:
+                secretKeyRef:
+                  name: finance-broker
+                  key: slack-owner-id
+            - name: REDBARK_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: finance-broker
+                  key: redbark-api-key
+            - name: ALLOWED_HOSTS
+              value: api.anthropic.com,mcp.hempire.money,a.hempire.money
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 20m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+        - name: agent
+          image: ghcr.io/shokugami/finance-assistant-agent:placeholder
+          env:
+            - name: TZ
+              valueFrom:
+                configMapKeyRef:
+                  name: home-config
+                  key: TZ
+            - name: CLAUDE_CODE_OAUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: finance-agent
+                  key: claude-code-oauth-token
+            - name: BROKER_URL
+              value: http://broker:8080
+            - name: HTTPS_PROXY
+              value: http://broker:3128
+            - name: https_proxy
+              value: http://broker:3128
+            - name: HTTP_PROXY
+              value: http://broker:3128
+            - name: http_proxy
+              value: http://broker:3128
+            - name: NO_PROXY
+              value: broker
+            - name: no_proxy
+              value: broker
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: home
+              mountPath: /home/assistant
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 2Gi
+      volumes:
+        - name: home
+          persistentVolumeClaim:
+            claimName: finance-assistant
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: finance-assistant
+spec:
+  storageClassName: block-backed
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi

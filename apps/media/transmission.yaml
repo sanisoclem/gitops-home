@@ -42,7 +42,7 @@ spec:
           effect: NoSchedule
       containers:
         - name: transmission
-          image: lscr.io/linuxserver/transmission:4.0.6-r6-ls326
+          image: lscr.io/linuxserver/transmission:placeholder
           env:
             - name: PUID
               value: "1000"
@@ -76,7 +76,7 @@ spec:
             limits:
               memory: 1Gi
         - name: port-forward
-          image: lscr.io/linuxserver/transmission:4.0.6-r6-ls326
+          image: lscr.io/linuxserver/transmission:placeholder
           command:
             - sh
             - -c

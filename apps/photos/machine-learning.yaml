@@ -17,7 +17,7 @@ spec:
       enableServiceLinks: false
       containers:
         - name: immich-machine-learning
-          image: ghcr.io/immich-app/immich-machine-learning:v3.4.2
+          image: ghcr.io/immich-app/immich-machine-learning:placeholder
           env:
             - name: TZ
               valueFrom:

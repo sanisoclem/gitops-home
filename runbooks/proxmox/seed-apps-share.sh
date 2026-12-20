@@ -29,7 +29,7 @@ spec:
     runAsUser: 0
   containers:
     - name: loader
-      image: debian:12-slim
+      image: debian:$DEBIAN
       command: ["sleep", "infinity"]
       volumeMounts:
         - name: apps

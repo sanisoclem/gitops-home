@@ -9,8 +9,17 @@ main() {
   local out=$1 app
   prepare_out_dir "$out"
   for app in "$repo_root"/apps/*/; do
-    kustomize build "$app" >"$out/$(basename "$app").yaml"
+    render_app "$app" "$out/$(basename "$app").yaml"
   done
+}
+
+render_app() {
+  kustomize build "$1" >"$2"
+  assert_no_placeholder "$2"
+}
+
+assert_no_placeholder() {
+  ! grep -q placeholder "$1" || fail "$1 still holds a placeholder that no replacement filled"
 }
 
 prepare_out_dir() {

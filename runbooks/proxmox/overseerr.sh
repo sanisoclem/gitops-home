@@ -13,7 +13,7 @@ old_docker() {
 require_same_version() {
   local running wanted
   running=$(old_docker cp overseerr:/app/package.json - | tar -xOf - | jq -r .version)
-  wanted=$(manifest_tag apps/media/overseerr.yaml ghcr.io/sct/overseerr)
+  wanted=$OVERSEERR
   [ "$running" = "$wanted" ] || die "overseerr: CT $DOCKER_CT runs $running but apps/media runs $wanted"
 }
 

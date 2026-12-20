@@ -1,0 +1,331 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+configMapGenerator:
+  - name: versions
+    envs:
+      - versions.env
+generatorOptions:
+  disableNameSuffixHash: true
+  annotations:
+    config.kubernetes.io/local-config: "true"
+
+replacements:
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.BAZARR
+    targets:
+      - select:
+          kind: Deployment
+          name: bazarr
+        fieldPaths:
+          - spec.template.spec.containers.[name=^bazarr$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.BUSYBOX
+    targets:
+      - select:
+          kind: Deployment
+          name: prowlarr
+        fieldPaths:
+          - spec.template.spec.initContainers.[name=^route-home-gateway$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.EMBY
+    targets:
+      - select:
+          kind: Deployment
+          name: emby
+        fieldPaths:
+          - spec.template.spec.containers.[name=^emby$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.FINANCE_ASSISTANT
+    targets:
+      - select:
+          kind: Deployment
+          name: finance-assistant
+        fieldPaths:
+          - spec.template.spec.initContainers.[name=^lockdown$].image
+          - spec.template.spec.containers.[name=^broker$].image
+          - spec.template.spec.containers.[name=^agent$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.FLARESOLVERR
+    targets:
+      - select:
+          kind: Deployment
+          name: prowlarr
+        fieldPaths:
+          - spec.template.spec.containers.[name=^flaresolverr$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.IMMICH
+    targets:
+      - select:
+          kind: Deployment
+          name: immich
+        fieldPaths:
+          - spec.template.spec.containers.[name=^immich$].image
+        options:
+          delimiter: ':'
+          index: 1
+      - select:
+          kind: Deployment
+          name: immich-machine-learning
+        fieldPaths:
+          - spec.template.spec.containers.[name=^immich-machine-learning$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.OVERSEERR
+    targets:
+      - select:
+          kind: Deployment
+          name: overseerr
+        fieldPaths:
+          - spec.template.spec.containers.[name=^overseerr$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.PLEX
+    targets:
+      - select:
+          kind: Deployment
+          name: plex
+        fieldPaths:
+          - spec.template.spec.containers.[name=^plex$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.POSTGRES
+    targets:
+      - select:
+          kind: Cluster
+          name: postgres
+        fieldPaths:
+          - spec.imageName
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.PROWLARR
+    targets:
+      - select:
+          kind: Deployment
+          name: prowlarr
+        fieldPaths:
+          - spec.template.spec.containers.[name=^prowlarr$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.RADARR
+    targets:
+      - select:
+          kind: Deployment
+          name: radarr
+        fieldPaths:
+          - spec.template.spec.containers.[name=^radarr$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.SONARR
+    targets:
+      - select:
+          kind: Deployment
+          name: sonarr
+        fieldPaths:
+          - spec.template.spec.containers.[name=^sonarr$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.TRANSMISSION
+    targets:
+      - select:
+          kind: Deployment
+          name: transmission
+        fieldPaths:
+          - spec.template.spec.containers.[name=^transmission$].image
+          - spec.template.spec.containers.[name=^port-forward$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.VALKEY
+    targets:
+      - select:
+          kind: Deployment
+          name: valkey
+        fieldPaths:
+          - spec.template.spec.containers.[name=^valkey$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.AUDIOBOOKSHELF
+    targets:
+      - select:
+          kind: Deployment
+          name: audiobookshelf
+        fieldPaths:
+          - spec.template.spec.containers.[name=^audiobookshelf$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.COUCHDB
+    targets:
+      - select:
+          kind: Deployment
+          name: couchdb
+        fieldPaths:
+          - spec.template.spec.initContainers.[name=^seed-config$].image
+          - spec.template.spec.containers.[name=^couchdb$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.IMMICHFRAME
+    targets:
+      - select:
+          kind: Deployment
+          name: immichframe
+        fieldPaths:
+          - spec.template.spec.containers.[name=^immichframe$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.KARAKEEP
+    targets:
+      - select:
+          kind: Deployment
+          name: karakeep
+        fieldPaths:
+          - spec.template.spec.containers.[name=^karakeep$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.KARAKEEP_CHROME
+    targets:
+      - select:
+          kind: Deployment
+          name: karakeep
+        fieldPaths:
+          - spec.template.spec.containers.[name=^chrome$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.MEILISEARCH
+    targets:
+      - select:
+          kind: Deployment
+          name: meilisearch
+        fieldPaths:
+          - spec.template.spec.containers.[name=^meilisearch$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.PAPERLESS
+    targets:
+      - select:
+          kind: Deployment
+          name: paperless
+        fieldPaths:
+          - spec.template.spec.containers.[name=^paperless$].image
+        options:
+          delimiter: ':'
+          index: 1
+
+  - source:
+      kind: ConfigMap
+      name: versions
+      fieldPath: data.RCLONE
+    targets:
+      - select:
+          kind: Deployment
+          name: paperless
+        fieldPaths:
+          - spec.template.spec.containers.[name=^r2-inbox$].image
+        options:
+          delimiter: ':'
+          index: 1

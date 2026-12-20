@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: valkey
-          image: valkey/valkey:9.2.1-alpine
+          image: valkey/valkey:placeholder
           args: ["--save", "60", "1", "--appendonly", "no"]
           ports:
             - name: redis

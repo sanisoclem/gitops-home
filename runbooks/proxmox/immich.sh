@@ -35,7 +35,7 @@ start_old_database() {
 require_same_version() {
   local running wanted
   running=$(old_docker inspect immich_server --format '{{.Config.Image}}' | cut -d: -f2)
-  wanted=$(manifest_tag apps/photos/immich.yaml ghcr.io/immich-app/immich-server)
+  wanted=$IMMICH
   [ "$running" = "$wanted" ] || die "immich: CT $DOCKER_CT runs $running but apps/photos runs $wanted"
 }
 

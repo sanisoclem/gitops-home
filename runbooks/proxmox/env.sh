@@ -6,6 +6,8 @@ DOCKER_CT="${DOCKER_CT:-504}"
 PLEX_CT="${PLEX_CT:-501}"
 TRANSMISSION_CT="${TRANSMISSION_CT:-503}"
 WORK="${WORK:-$HOME/proxmox-move}"
+# shellcheck source=versions/versions.env
+. "$REPO_DIR/versions/versions.env"
 
 die() {
   echo "$*" >&2
@@ -24,10 +26,6 @@ on_ct() {
 
 home_zone() {
   kubectl -n home-media get configmap home-config -o jsonpath='{.data.HOME_ZONE}'
-}
-
-manifest_tag() {
-  grep -o "image: $2:[^[:space:]]*" "$REPO_DIR/$1" | cut -d: -f3
 }
 
 export TF_VAR_kubeconfig_path="${TF_VAR_kubeconfig_path:-$(homelab_env TF_VAR_kubeconfig_path)}"

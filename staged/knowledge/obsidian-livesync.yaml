@@ -48,7 +48,7 @@ spec:
         fsGroup: 5984
       initContainers:
         - name: seed-config
-          image: couchdb:3.5.2
+          image: couchdb:placeholder
           command: ["/bin/sh", "-c", "cp /config/local.ini /opt/couchdb/etc/local.d/local.ini"]
           volumeMounts:
             - name: config
@@ -57,7 +57,7 @@ spec:
               mountPath: /opt/couchdb/etc/local.d
       containers:
         - name: couchdb
-          image: couchdb:3.5.2
+          image: couchdb:placeholder
           terminationMessagePolicy: FallbackToLogsOnError
           env:
             - name: COUCHDB_SECRET

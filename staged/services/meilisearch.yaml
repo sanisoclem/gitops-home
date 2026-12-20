@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: meilisearch
-          image: getmeili/meilisearch:v1.53.2
+          image: getmeili/meilisearch:placeholder
           env:
             - name: MEILI_ENV
               value: production

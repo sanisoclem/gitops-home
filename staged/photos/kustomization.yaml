@@ -6,3 +6,4 @@ resources:
   - immichframe.yaml
 components:
   - ../../components/cluster-values
+  - ../../versions

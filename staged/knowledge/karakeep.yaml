@@ -18,7 +18,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: karakeep
-          image: ghcr.io/karakeep-app/karakeep:0.33.2
+          image: ghcr.io/karakeep-app/karakeep:placeholder
           env:
             - name: DATA_DIR
               value: /data
@@ -51,7 +51,7 @@ spec:
             limits:
               memory: 2Gi
         - name: chrome
-          image: ghcr.io/karakeep-app/karakeep-chrome:151.0.7922.47-r1
+          image: ghcr.io/karakeep-app/karakeep-chrome:placeholder
           args:
             - --no-sandbox
             - --disable-gpu

@@ -5,17 +5,14 @@
     ":dependencyDashboard",
     ":semanticCommits"
   ],
-  "kubernetes": {
-    "managerFilePatterns": ["/^apps/.+\\.yaml$/"]
-  },
   "customManagers": [
     {
       "customType": "regex",
-      "description": "CloudNativePG names its image in imageName, which the kubernetes manager does not read",
-      "managerFilePatterns": ["/^apps/.+\\.yaml$/"],
-      "matchStrings": ["imageName: (?<depName>[^:\\s]+):(?<currentValue>\\S+)"],
-      "datasourceTemplate": "docker",
-      "versioningTemplate": "regex:^(?<major>\\d+)-(?<minor>\\d+)\\.(?<patch>\\d+)\\.(?<build>\\d+)$"
+      "description": "Every version lives in versions/versions.env under a '# renovate:' line",
+      "managerFilePatterns": ["/^versions/versions\\.env$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: registryUrl=(?<registryUrl>\\S+))?(?: versioning=(?<versioning>\\S+))?(?: extractVersion=(?<extractVersion>\\S+))?(?: depType=(?<depType>\\S+))?\\n[A-Z0-9_]+=(?<currentValue>[^@\\s]+)(?:@(?<currentDigest>sha256:[0-9a-f]+))?"
+      ]
     }
   ],
   "packageRules": [

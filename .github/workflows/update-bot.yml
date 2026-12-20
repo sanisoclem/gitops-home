@@ -39,15 +39,19 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - id: versions
+        run: |
+          source versions/versions.env
+          echo "node=$NODE" >>"$GITHUB_OUTPUT"
       - uses: actions/setup-node@v7.2.0
         with:
-          node-version: 26.x
+          node-version: ${{ steps.versions.outputs.node }}
       - name: Install tools
         run: |
           mkdir -p "$WORK"
           ci/install-tools "$RUNNER_TOOL_CACHE/gitops"
-          source ci/tools.env
-          npm install --global "@opencode/cli@$OPENCODE_VERSION"
+          source versions/versions.env
+          npm install --global "@opencode/cli@$OPENCODE"
       - name: Check no update PR is open
         id: idle
         run: |

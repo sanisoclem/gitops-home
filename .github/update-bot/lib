@@ -5,8 +5,8 @@ repo_root=$(cd "$update_bot_dir/../.." && pwd)
 readonly update_bot_dir repo_root
 readonly scratch_dir=.update-bot
 readonly inputs_dir=$scratch_dir/given
-readonly editable_paths=("apps/*/*.yaml")
-readonly editable_pattern='^apps/[^/]+/[^/]+\.yaml$'
+readonly editable_paths=("versions/versions.env" "apps/*/*.yaml")
+readonly editable_pattern='^(versions/versions\.env|apps/[^/]+/[^/]+\.yaml)$'
 
 run_agent() {
   local inputs=$1 work=$2

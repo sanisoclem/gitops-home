@@ -25,7 +25,7 @@ old_plex() {
 require_same_version() {
   local running wanted
   running=$(old_plex dpkg-query -W -f '${Version}' plexmediaserver)
-  wanted=$(manifest_tag apps/media/plex.yaml lscr.io/linuxserver/plex)
+  wanted=$PLEX
   [ "$running" = "${wanted%-ls*}" ] || die "plex: CT $PLEX_CT runs $running but apps/media runs $wanted"
 }
 

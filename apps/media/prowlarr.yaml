@@ -34,7 +34,7 @@ spec:
           effect: NoSchedule
       initContainers:
         - name: route-home-gateway
-          image: busybox:1.38.0
+          image: busybox:placeholder
           command:
             - sh
             - -ec
@@ -59,7 +59,7 @@ spec:
               memory: 32Mi
       containers:
         - name: prowlarr
-          image: lscr.io/linuxserver/prowlarr:3.1.0.5799-ls171
+          image: lscr.io/linuxserver/prowlarr:placeholder
           env:
             - name: PUID
               value: "1000"
@@ -83,7 +83,7 @@ spec:
             limits:
               memory: 512Mi
         - name: flaresolverr
-          image: ghcr.io/flaresolverr/flaresolverr:v3.5.2
+          image: ghcr.io/flaresolverr/flaresolverr:placeholder
           env:
             - name: LOG_LEVEL
               value: info

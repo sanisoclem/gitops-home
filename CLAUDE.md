@@ -6,6 +6,7 @@
 - Moving an existing volume to `block-backed` means a new PVC name: list the move in homelab's `scripts/migrate-volumes.sh`, run `task up` there, then push the manifest that switches to the new name.
 - The arr apps keep `/config` on a `block-backed` PVC, since SQLite on NFS corrupts.
 - Media apps mount the media share at `/nfs/plex`: Plex's library records that path, and the arr apps must see the same paths to drive Plex scans.
+- A block volume whose mount shows `emergency_ro` in `/proc/mounts` (an app can't write after a NAS outage) needs a fresh mount. Cordon the worker, `kubectl rollout restart` its Deployment, wait until no mount in the democratic-csi node pods shows `emergency_ro`, then uncordon. Without the cordon, the new pod can land before kubelet unmounts the volume and inherit the read-only mount, even with `Recreate`.
 
 # Scheduling
 
@@ -32,6 +33,10 @@ Addresses, names and paths come from homelab's `.env` through `config/cluster-co
 
 Every route answers on `<name>.HOME_ZONE`, which homelab's wildcard record covers. To add a short name, label the route `parent-zone: "true"` and give it a second hostname, which becomes `<short>.PARENT_ZONE`. The platform's external-dns publishes that name as a CNAME to the home gateway. Both names resolve to a private address, so they work on the LAN only.
 
+# Versions
+
+Every version is in `versions/versions.env`: images, including `staged/` and the runbooks, CI tools and Node. A `# renovate:` line above each one tells Renovate where to look it up. Manifests carry `<image>:placeholder`, and `versions/kustomization.yaml` fills in the tag, so a new image needs a replacement there. Container matchers are anchored (`[name=^plex$]`): kustomize reads `[name=plex]` as a pattern, which also sets a `plex-exporter` sidecar. A container added by a kustomization's own patch needs its replacement in that kustomization (see `apps/media`), because components run before the parent's patches. A replacement that matches nothing is silent, so `ci/render` fails on any placeholder left. `KUBERNETES` follows the cluster, which homelab upgrades, so it has no `# renovate:` line. Nor does `FINANCE_ASSISTANT`: it is a Shokugami/finance-assistant commit, whose private images the bot's token can't see. GitHub Actions versions stay in the workflow, since `uses:` takes no variables.
+
 # Updates
 
-`.github/workflows/update-bot.yml` runs weekly. Renovate reports in local mode, an opencode agent on DeepSeek applies the updates to `apps/*/*.yaml`, and one PR labelled `update-bot` comes out; no new run starts while one is open. gitops-platform runs the same bot. Scripts the agent runs live in `ci/`, not `.github/`: its shell denies any command containing `.git`.
+`.github/workflows/update-bot.yml` runs weekly. Renovate reports in local mode, an opencode agent on DeepSeek applies the updates to `versions/versions.env`, and one PR labelled `update-bot` comes out; no new run starts while one is open. gitops-platform runs the same bot. Scripts the agent runs live in `ci/`, not `.github/`: its shell denies any command containing `.git`.

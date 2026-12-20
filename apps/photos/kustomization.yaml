@@ -7,3 +7,4 @@ resources:
   - machine-learning.yaml
 components:
   - ../../components/cluster-values
+  - ../../versions
