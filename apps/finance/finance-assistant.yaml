@@ -60,6 +60,18 @@ spec:
                 secretKeyRef:
                   name: finance-broker
                   key: slack-owner-id
+            - name: SLACK_PARTNER_ID
+              valueFrom:
+                secretKeyRef:
+                  name: finance-broker
+                  key: slack-partner-id
+                  optional: true
+            - name: SLACK_CHANNEL_ID
+              valueFrom:
+                secretKeyRef:
+                  name: finance-broker
+                  key: slack-channel-id
+                  optional: true
             - name: REDBARK_API_KEY
               valueFrom:
                 secretKeyRef:

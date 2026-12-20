@@ -18,7 +18,7 @@ replacements:
           kind: Deployment
           name: paperless
         fieldPaths:
-          - spec.template.spec.containers.[name=paperless].env.[name=PAPERLESS_URL].value
+          - spec.template.spec.containers.[name=^paperless$].env.[name=PAPERLESS_URL].value
         options:
           delimiter: '.'
           index: 1
